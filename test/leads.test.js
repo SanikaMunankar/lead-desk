@@ -45,3 +45,30 @@ test('admin can list leads', async () => {
 
   await t.close();
 });
+
+test('admin can list leads with owner and notes count', async () => {
+  const t = await startTestServer();
+
+  try {
+    addUser(t.db, { id: 1, role: 'admin', team: 'sales' });
+
+    const lead = t.db.prepare(`
+      INSERT INTO leads (name, email, message, team, owner_id)
+      VALUES (?, ?, ?, ?, ?)
+    `).run('Assigned Lead', 'assigned@test.example', 'Test message', 'sales', 1);
+
+    t.db.prepare(`
+      INSERT INTO notes (lead_id, author_id, body, content)
+      VALUES (?, ?, ?, ?)
+    `).run(Number(lead.lastInsertRowid), 1, 'First note', 'First note');
+
+    const res = await t.request('/api/leads', { userId: 1 });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 1);
+    assert.equal(res.body[0].owner_name, 'User 1');
+    assert.equal(res.body[0].notes_count, 1);
+  } finally {
+    await t.close();
+  }
+});

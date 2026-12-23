@@ -43,3 +43,23 @@ Removed the in-memory counter and changed the `/api/stats` endpoint to calculate
 2. Verified that the count follows IST date boundaries and excludes leads from the previous and next days.
 
 **Test result:** All tests passed.
+
+## Bug 3: Leads List Performance
+
+**How it was found:**
+
+Reviewed the `GET /api/leads` endpoint and identified multiple database queries being executed for every lead. Added a performance regression test using 50 leads to measure the number of prepared queries.
+
+**Root cause:**
+
+The endpoint used an N+1 query pattern. It first fetched all leads, then executed separate queries for each lead's owner name and notes count. This caused unnecessary database round trips and increased response time.
+
+**Fix:**
+
+Replaced the individual queries with a single SQL query using `LEFT JOIN` for owner names and an aggregated subquery for notes counts. Used `COALESCE` to return zero when a lead has no notes.
+
+**Test added:**
+
+Verified that listing 50 leads uses no more than 2 prepared database queries, including the user lookup.
+
+**Test result:** All 10 tests passed.
