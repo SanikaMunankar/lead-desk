@@ -103,3 +103,27 @@ Added migration 004 (`004_restore_note_content.sql`) to copy existing note text 
 Verified that a note created before migration 003 retains its original text in the `content` column after all migrations are applied.
 
 **Test result:** All 12 tests passed.
+
+## Bug 6: Duplicate Leads and Thank-You Messages
+
+**How it was found:**
+
+Reviewed the public `POST /api/leads` endpoint and the embedded enquiry form. The form already generated and sent a `submission_id`, but the backend did not use it to prevent duplicate submissions. The thank-you email was also sent before the lead was inserted.
+
+**Root cause:**
+
+The backend did not enforce uniqueness for submission IDs. Repeated or simultaneous requests could therefore create multiple leads and send multiple thank-you messages.
+
+**Fix:**
+
+1. Added migration 005 (`005_unique_submission_id.sql`) to create a unique partial index on `submission_id`, allowing existing records with NULL IDs.
+2. Changed the API to use `INSERT OR IGNORE` so duplicate submissions do not create another lead.
+3. The API now sends a thank-you message only when a new lead is successfully created.
+4. Repeated submissions return the existing lead ID without sending another thank-you message.
+
+**Tests added:**
+
+1. Verified that submitting the same ID twice creates only one lead and one thank-you message.
+2. Verified that simultaneous requests with the same ID also create only one lead and one thank-you message.
+
+**Test result:** All 14 tests passed.
