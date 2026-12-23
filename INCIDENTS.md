@@ -83,3 +83,23 @@ Separated admin and manager permissions. Admins retain access to all leads, whil
 Verified that a Sales manager can see a Sales lead but cannot see an Accounts lead.
 
 **Test result:** All 11 tests passed.
+
+## Bug 5: Existing Notes Disappear After Migration
+
+**How it was found:**
+
+Reviewed migrations 002 and 003 and created a regression test that inserts a note before migration 003, then applies the subsequent migrations and checks whether the note content survives.
+
+**Root cause:**
+
+Migration 003 added a new `content` column but used `WHERE content IS NOT NULL` when copying data from `body`. Since the new column was NULL for existing records, the update skipped them.
+
+**Fix:**
+
+Added migration 004 (`004_restore_note_content.sql`) to copy existing note text from `body` into `content` wherever `content IS NULL`. Existing migrations were left unchanged.
+
+**Test added:**
+
+Verified that a note created before migration 003 retains its original text in the `content` column after all migrations are applied.
+
+**Test result:** All 12 tests passed.
