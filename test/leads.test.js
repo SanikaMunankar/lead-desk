@@ -72,3 +72,41 @@ test('admin can list leads with owner and notes count', async () => {
     await t.close();
   }
 });
+
+
+test('sales manager can only see sales leads', async () => {
+  const t = await startTestServer();
+
+  try {
+    addUser(t.db, { id: 1, role: 'manager', team: 'sales' });
+
+    await t.request('/api/leads', {
+      method: 'POST',
+      body: {
+        name: 'Sales Lead',
+        email: 'sales@test.example',
+        message: 'Sales enquiry',
+        team: 'sales',
+      },
+    });
+
+    await t.request('/api/leads', {
+      method: 'POST',
+      body: {
+        name: 'Accounts Lead',
+        email: 'accounts@test.example',
+        message: 'Accounts enquiry',
+        team: 'accounts',
+      },
+    });
+
+    const res = await t.request('/api/leads', { userId: 1 });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 1);
+    assert.equal(res.body[0].team, 'sales');
+    assert.equal(res.body[0].name, 'Sales Lead');
+  } finally {
+    await t.close();
+  }
+});

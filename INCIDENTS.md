@@ -63,3 +63,23 @@ Replaced the individual queries with a single SQL query using `LEFT JOIN` for ow
 Verified that listing 50 leads uses no more than 2 prepared database queries, including the user lookup.
 
 **Test result:** All 10 tests passed.
+
+## Bug 4: Sales Manager Can See Accounts Leads
+
+**How it was found:**
+
+Reviewed the lead access-control logic and created a regression test with a Sales manager, one Sales lead, and one Accounts lead.
+
+**Root cause:**
+
+The `leadScope()` function treated admins and managers identically by returning an unrestricted query condition (`1 = 1`). This allowed managers to see leads belonging to other teams.
+
+**Fix:**
+
+Separated admin and manager permissions. Admins retain access to all leads, while managers are restricted to leads belonging to their own team.
+
+**Test added:**
+
+Verified that a Sales manager can see a Sales lead but cannot see an Accounts lead.
+
+**Test result:** All 11 tests passed.
